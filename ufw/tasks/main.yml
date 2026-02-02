@@ -76,3 +76,6 @@
       # END NAT RULES
       COMMIT
   when: ufw_nat and is_nat_enabled.found | default(1) == 0
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

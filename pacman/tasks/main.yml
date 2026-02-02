@@ -60,3 +60,6 @@
     group: "{{ pacman_aur_group }}"
     mode: '0750'
     state: directory
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

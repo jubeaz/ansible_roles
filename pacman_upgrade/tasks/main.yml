@@ -7,3 +7,6 @@
 
 - name: Include OS-specific tasks
   ansible.builtin.include_tasks: "{{ ansible_facts.distribution }}.yml"
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

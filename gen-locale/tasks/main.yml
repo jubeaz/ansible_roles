@@ -26,3 +26,6 @@
     mode: '0644'
     owner: root
     group: root
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

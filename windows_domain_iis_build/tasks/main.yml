@@ -29,11 +29,11 @@
           Web-WMI
     state: present
 
-- name: Install IIS 6 CompatibilityManagement console
-  ansible.windows.win_feature:
-    name: Web-Lgcy-Mgmt-Console
-    state: present
-  when: not wd_iis_build_is_core_install
+#- name: Install IIS 6 CompatibilityManagement console
+#  ansible.windows.win_feature:
+#    name: Web-Lgcy-Mgmt-Console
+#    state: present
+#  when: not wd_iis_build_is_core_install
 
 - name: Install IIS Web-Server with sub features and management tools
   ansible.windows.win_feature:

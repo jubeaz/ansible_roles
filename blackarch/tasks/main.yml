@@ -51,3 +51,6 @@
   ansible.builtin.shell: |
     sed -i '/^# {{ item }}/,/^# [A-Z]/ { /^#Server/s/^#// }' /etc/pacman.d/blackarch-mirrorlist
   with_items:  "{{ blackarch_countries }}"
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

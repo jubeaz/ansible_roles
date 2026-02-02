@@ -25,3 +25,6 @@
     group: "{{ item.group }}"
   loop: "{{ rclone_users }}"
   no_log: true
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

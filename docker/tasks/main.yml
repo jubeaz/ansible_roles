@@ -46,3 +46,6 @@
     append: true
     groups: docker
   with_items: "{{ docker_user_list }}"
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

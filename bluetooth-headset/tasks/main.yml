@@ -25,3 +25,6 @@
     insertafter: '^#load-module module-switch-on-connect'
     line: 'load-module module-switch-on-connect'
   notify: restart bluetooth
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

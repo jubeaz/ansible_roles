@@ -37,3 +37,5 @@
   notify: Restart sshd
   when: "'openssl' in ansible_facts.packages"
 
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

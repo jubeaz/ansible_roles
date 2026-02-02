@@ -18,3 +18,6 @@
   notify:
     - Restart reflector
     - Restart reflector timer
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

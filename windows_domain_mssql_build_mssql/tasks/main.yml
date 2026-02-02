@@ -109,7 +109,7 @@
     ansible_become_method: runas
     ansible_become_user: "{{ domain_name }}\\Administrator"
     ansible_become_password: "{{ domain_password }}"
-    ansible_become_flags: logon_type=new_credentials logon_flags=netcredentials_only
+#    ansible_become_flags: logon_type=new_credentials logon_flags=netcredentials_only
   register: mssqlinstall
   until: "mssqlinstall is not failed"
   retries: 3

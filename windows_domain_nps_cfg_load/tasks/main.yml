@@ -44,8 +44,6 @@
     ansible_become_user: "{{ nps_domain_name }}\\Administrator"
     ansible_become_password: "{{ nps_domain_password }}"
 
-
-
 - name: Set Certificate ThumbPrint
   ansible.windows.win_powershell:
     script: |
