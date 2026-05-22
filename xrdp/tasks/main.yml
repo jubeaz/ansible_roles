@@ -31,7 +31,12 @@
     path: /etc/xrdp/sesman.ini
     regexp: '^param=Xorg$'
     line: param=/usr/lib/Xorg
-  notify: Restart xrdp
 
-- name: Flush handlers
-  ansible.builtin.meta: flush_handlers
+- name: Restart xrdp
+  ansible.builtin.service:
+    name: xrdp
+    state: restarted
+    enabled: true
+
+# - name: Flush handlers
+#   ansible.builtin.meta: flush_handlers

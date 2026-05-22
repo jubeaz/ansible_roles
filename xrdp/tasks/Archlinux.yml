@@ -1,9 +1,8 @@
 - name: Install packages
-  include_role:
+  ansible.builtin.include_role:
     name: aur-install
   vars:
     aur_pkg_name: "{{ item }}"
   loop:
     - xrdp
     - xorgxrdp
-

@@ -23,6 +23,7 @@
     name: pspki
     skip_publisher_check: true
     state: present
+    allow_clobber: true
 
 - name: Install-ADCSCertificationAuthority-PS
   ansible.windows.win_powershell:

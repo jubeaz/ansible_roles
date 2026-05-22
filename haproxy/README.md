@@ -17,7 +17,7 @@ HTX creates an internal, native representation of the HTTP protocol(s). It creat
 ```
 frontend mixed_listener
     bind 10.10.14.6:880
-    bind 192.168.10.21:880
+    bind 192.168.1.21:880
     mode tcp
 
     # Allow TLS/HTTP inspection

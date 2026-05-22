@@ -17,5 +17,5 @@
 - name: Include OS-specific tasks
   ansible.builtin.include_tasks: "common.yml"
 
-  - name: Flush handlers
+- name: Flush handlers
   ansible.builtin.meta: flush_handlers
