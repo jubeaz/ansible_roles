@@ -1,13 +1,13 @@
 - name: Add IMPERSONATE on login (GMSA)
   ansible.windows.win_shell: |
-    c:\setup\PSExec64.exe -accepteula -i -u {{ sql_svc_account }} -p ~ SqlCmd {{ connection_type }} -Q "GRANT IMPERSONATE ON LOGIN::[{{item.value}}] TO [{{item.key}}]"
-  with_dict: "{{ executeaslogin }}"
-  when: isgmsa
+    c:\setup\PSExec64.exe -accepteula -i -u {{ windows_domain_mssql_cfg_impersonate_svc_account }} -p ~ SqlCmd {{ windows_domain_mssql_cfg_impersonate_connection_type }} -Q "GRANT IMPERSONATE ON LOGIN::[{{item.value}}] TO [{{item.key}}]"
+  with_dict: "{{ windows_domain_mssql_cfg_impersonate_executeaslogin }}"
+  when: windows_domain_mssql_cfg_impersonate_isgmsa
 
 - name: Add IMPERSONATE on user (GMSA)
   ansible.windows.win_shell: |
-    c:\setup\PSExec64.exe -accepteula -i -u {{ sql_svc_account }} -p ~ SqlCmd {{ connection_type }} -Q "CREATE LOGIN [{{ item.key }}] FROM WINDOWS"
-    c:\setup\PSExec64.exe -accepteula -i -u {{ sql_svc_account }} -p ~ SqlCmd {{ connection_type }} -Q "USE {{ item.value.db }};CREATE USER [{{ item.value.user }}] FOR LOGIN [{{ item.value.user }}]"
-    c:\setup\PSExec64.exe -accepteula -i -u {{ sql_svc_account }} -p ~ SqlCmd {{ connection_type }} -Q "USE {{ item.value.db }};GRANT IMPERSONATE ON USER::[{{ item.value.impersonate }}] TO [{{ item.value.user }}]"
-  with_dict: "{{ executeasuser }}"
-  when: isgmsa
+    c:\setup\PSExec64.exe -accepteula -i -u {{ windows_domain_mssql_cfg_impersonate_svc_account }} -p ~ SqlCmd {{ windows_domain_mssql_cfg_impersonate_connection_type }} -Q "CREATE LOGIN [{{ item.key }}] FROM WINDOWS"
+    c:\setup\PSExec64.exe -accepteula -i -u {{ windows_domain_mssql_cfg_impersonate_svc_account }} -p ~ SqlCmd {{ windows_domain_mssql_cfg_impersonate_connection_type }} -Q "USE {{ item.value.db }};CREATE USER [{{ item.value.user }}] FOR LOGIN [{{ item.value.user }}]"
+    c:\setup\PSExec64.exe -accepteula -i -u {{ windows_domain_mssql_cfg_impersonate_svc_account }} -p ~ SqlCmd {{ windows_domain_mssql_cfg_impersonate_connection_type }} -Q "USE {{ item.value.db }};GRANT IMPERSONATE ON USER::[{{ item.value.impersonate }}] TO [{{ item.value.user }}]"
+  with_dict: "{{ windows_domain_mssql_cfg_impersonate_executeasuser }}"
+  when: windows_domain_mssql_cfg_impersonate_isgmsa

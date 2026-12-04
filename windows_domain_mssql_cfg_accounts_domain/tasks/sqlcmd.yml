@@ -1,10 +1,10 @@
 ---
 - name: Add domain account (non GMSA)
   ansible.windows.win_shell: |
-    SqlCmd {{ connection_type }} -Q "CREATE LOGIN [{{ item }}] FROM WINDOWS"
+    SqlCmd {{ windows_domain_mssql_cfg_accounts_domain_connection_type }} -Q "CREATE LOGIN [{{ item }}] FROM WINDOWS"
   become: true
   become_method: ansible.builtin.runas
-  become_user: "{{ sql_svc_account }}"
+  become_user: "{{ windows_domain_mssql_cfg_accounts_domain_svc_account }}"
   vars:
-    ansible_become_pass: "{{ sql_svc_password }}"
-  loop: "{{ sql_domain_accounts }}"
+    ansible_become_pass: "{{ windows_domain_mssql_cfg_accounts_domain_svc_password }}"
+  loop: "{{ windows_domain_mssql_cfg_accounts_domain_accounts }}"

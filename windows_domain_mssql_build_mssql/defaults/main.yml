@@ -4,15 +4,49 @@
 # GOAD / NHA
 # sql_instance_name: SQLEXPRESS
 # sql_version: MSSQL_2019
-sql_instance_name: MSSQLSERVER
-sql_version: MSSQL_2022
 
-# SQL2019-SSEI-Expr.exe
-download_url_2019: https://download.microsoft.com/download/7/f/8/7f8a9c43-8c8a-4f7c-9f92-83c18d96b681/SQL2019-SSEI-Expr.exe
-# SQL2022-SSEI-Eval.exe
-download_url_2022: https://go.microsoft.com/fwlink/?linkid=2215202&clcid=0x409&culture=en-us&country=us
+windows_domain_mssql_build_mssql_instance_name: MSSQLSERVER
+windows_domain_mssql_build_mssql_version: MSSQL_2022
 
-connection_type_2019: "-E"
-connection_type_2022: "-S 127.0.0.1,1433"
 
-delay_for_1433: 20
+windows_domain_mssql_build_mssql_setup_directory: 'C:\setup\mssql'
+
+windows_domain_mssql_build_mssql_svc_account: nil
+windows_domain_mssql_build_mssql_svc_password: nil
+windows_domain_mssql_build_mssql_sa_password: nil
+
+windows_domain_mssql_build_mssql_tcp_port: 1433
+windows_domain_mssql_build_mssql_browser_port: 1434
+windows_domain_mssql_build_mssql_browser_enabled: false
+
+windows_domain_mssql_build_mssql_install_timeout: 3600
+windows_domain_mssql_build_mssql_reboot_timeout: 1200
+windows_domain_mssql_build_mssql_delay_for_1433: 20
+windows_domain_mssql_build_mssql_reboot_before_install: true
+
+windows_domain_mssql_build_mssql_firewall_profiles:
+  - domain
+
+windows_domain_mssql_build_mssql_fix_rsa_permissions: false
+
+windows_domain_mssql_build_mssql_versions:
+  MSSQL_2019:
+    major_version: 15
+    download_url: "https://download.microsoft.com/download/7/c/1/7c14e92e-bdcb-4f89-b7cf-93543e7112d1/SQLServer2019-x64-ENU-Dev.iso"
+    checksum: "{{ download_iso_checksum_2019 | default('') }}"
+    connection_type: "-E"
+    iso_filename: 'SQLServer2019-x64-ENU-Dev.iso'
+
+  MSSQL_2022:
+    major_version: 16
+    download_url: "https://download.microsoft.com/download/3/8/d/38de7036-2433-4207-8eae-06e247e17b25/SQLServer2022-x64-ENU-Dev.iso"
+    checksum: "80D2CD75DD2B28098C0182F50AD86BD44F9B3A9F357C30FF617480A1497DAFFD"
+    connection_type: "-S 127.0.0.1,1433"
+    iso_filename: 'SQLServer2022-x64-ENU-Dev.iso'
+
+  MSSQL_2025:
+    major_version: 17
+    download_url: "{https://download.microsoft.com/download/dea8c210-c44a-4a9d-9d80-0c81578860c5/ENU/SQLServer2025-x64-ENU-EntDev.iso"
+    checksum: "{{ download_iso_checksum_2025 | default('') }}"
+    connection_type: "-S 127.0.0.1,1433"
+    iso_filename: 'SQLServer2025-x64-ENU-EntDev.iso'

@@ -1,35 +1,111 @@
-- name: Create a directory for installer download
-  ansible.windows.win_file:
-    path: c:\setup
-    state: directory
+- name: Validate requested SSMS version
+  ansible.builtin.assert:
+    that:
+      - (windows_domain_mssql_build_ssms_version | string) in windows_domain_mssql_build_ssms_versions
+    fail_msg: "Unsupported SSMS version: {{ windows_domain_mssql_build_ssms_version }}"
 
-- name: Create a directory for installer extraction
-  ansible.windows.win_file:
-    path: c:\setup\mssql
-    state: directory
+- name: Set SSMS configuration
+  ansible.builtin.set_fact:
+    windows_domain_mssql_build_ssms_config: "{{ windows_domain_mssql_build_ssms_versions[windows_domain_mssql_build_ssms_version | string] }}"
 
-- name: Check SQL Server Manager Studio installer exists
-  ansible.windows.win_stat:
-    path: c:\setup\mssql\SSMS_installer.exe
-  register: ssms_installer_file
+- name: Set SSMS installer and executable paths
+  ansible.builtin.set_fact:
+    windows_domain_mssql_build_ssms_installer_directory: '{{ windows_domain_mssql_build_ssms_setup_directory }}\ssms{{ windows_domain_mssql_build_ssms_version }}'
+    windows_domain_mssql_build_ssms_executable_path: '{{ windows_domain_mssql_build_ssms_config.install_directory }}\{{ windows_domain_mssql_build_ssms_config.executable }}'
 
-- name: Get the installer
-  ansible.windows.win_get_url:
-    url: 'https://aka.ms/ssmsfullsetup'
-    dest: 'c:\setup\mssql\SSMS_installer.exe'
-  when: not ssms_installer_file.stat.exists
+- name: Set SSMS installer path
+  ansible.builtin.set_fact:
+    windows_domain_mssql_build_ssms_installer_path: '{{ windows_domain_mssql_build_ssms_installer_directory }}\{{ windows_domain_mssql_build_ssms_config.installer_filename }}'
 
 - name: Check SSMS installation already done
   ansible.windows.win_stat:
-    path: "C:\\Program Files (x86)\\Microsoft SQL Server Management Studio 18"
-  register: ssms_installation
+    path: "{{ windows_domain_mssql_build_ssms_executable_path }}"
+  register: windows_domain_mssql_build_ssms_installation
 
 - name: Install SSMS
-  ansible.windows.win_command: c:\setup\mssql\SSMS_installer.exe /install /quiet /norestart
-  register: install_ssmss
-  when: not ssms_installation.stat.exists
+  when: not windows_domain_mssql_build_ssms_installation.stat.exists
+  block:
 
-- name: Reboot after install
-  ansible.windows.win_reboot:
-    reboot_timeout: 600
-  when: not ssms_installation.stat.exists
+    - name: Create directory for installer download
+      ansible.windows.win_file:
+        path: "{{ windows_domain_mssql_build_ssms_installer_directory }}"
+        state: directory
+
+    - name: Download SSMS installer
+      ansible.windows.win_get_url:
+        url: "{{ windows_domain_mssql_build_ssms_config.download_url }}"
+        dest: "{{ windows_domain_mssql_build_ssms_installer_path }}"
+        force: true
+
+    - name: Validate SSMS installer signature
+      ansible.windows.win_powershell:
+        parameters:
+          InstallerPath: "{{ windows_domain_mssql_build_ssms_installer_path }}"
+        script: |
+          param(
+              [string]$InstallerPath
+          )
+
+          $signature = Get-AuthenticodeSignature $InstallerPath
+
+          if ($signature.Status -ne 'Valid') {
+              throw "Invalid installer signature: $($signature.Status)"
+          }
+
+          $Ansible.Changed = $false
+
+    - name: Install SSMS standalone version
+      ansible.windows.win_command:
+        cmd: >-
+          "{{ windows_domain_mssql_build_ssms_installer_path }}"
+          {{ windows_domain_mssql_build_ssms_config.arguments }}
+        chdir: "{{ windows_domain_mssql_build_ssms_installer_directory }}"
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: "{{ windows_domain_mssql_build_ssms_become_user }}"
+      register: windows_domain_mssql_build_ssms_install_legacy
+      async: "{{ windows_domain_mssql_build_ssms_install_timeout }}"
+      poll: 30
+      failed_when: windows_domain_mssql_build_ssms_install_legacy.rc not in [0, 3010]
+      when: windows_domain_mssql_build_ssms_config.installer_type == 'standalone'
+
+    - name: Install SSMS Visual Studio version
+      ansible.windows.win_command:
+        cmd: >-
+          "{{ windows_domain_mssql_build_ssms_installer_path }}"
+          {{ windows_domain_mssql_build_ssms_config.arguments }}
+          --installPath "{{ windows_domain_mssql_build_ssms_config.install_directory }}"
+          --addProductLang {{ windows_domain_mssql_build_ssms_language }}
+        chdir: "{{ windows_domain_mssql_build_ssms_installer_directory }}"
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: "{{ windows_domain_mssql_build_ssms_become_user }}"
+      register: windows_domain_mssql_build_ssms_install_vs
+      async: "{{ windows_domain_mssql_build_ssms_install_timeout }}"
+      poll: 30
+      failed_when: windows_domain_mssql_build_ssms_install_vs.rc not in [0, 3010]
+      when: windows_domain_mssql_build_ssms_config.installer_type == 'visualstudio'
+
+    - name: Set installation return code
+      ansible.builtin.set_fact:
+        windows_domain_mssql_build_ssms_install_rc: >-
+          {{
+            windows_domain_mssql_build_ssms_install_legacy.rc
+            if windows_domain_mssql_build_ssms_config.installer_type == 'standalone'
+            else windows_domain_mssql_build_ssms_install_vs.rc
+          }}
+
+    - name: Reboot after SSMS installation if required
+      ansible.windows.win_reboot:
+        reboot_timeout: "{{ windows_domain_mssql_build_ssms_reboot_timeout }}"
+      when: windows_domain_mssql_build_ssms_install_rc | int == 3010
+
+    - name: Verify SSMS installation
+      ansible.windows.win_stat:
+        path: "{{ windows_domain_mssql_build_ssms_executable_path }}"
+      register: windows_domain_mssql_build_ssms_installation_check
+      failed_when: not windows_domain_mssql_build_ssms_installation_check.stat.exists
+
+- name: Display SSMS installation status
+  ansible.builtin.debug:
+    msg: "SSMS {{ windows_domain_mssql_build_ssms_version }} is installed at {{ windows_domain_mssql_build_ssms_executable_path }}"

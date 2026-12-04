@@ -1,0 +1,112 @@
+- name: Get MSSQL instance ID from registry
+  ansible.windows.win_reg_stat:
+    path: 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL'
+    name: "{{ windows_domain_mssql_build_mssql_instance_name }}"
+  register: windows_domain_mssql_build_mssql_instance_registry
+
+- name: Validate MSSQL instance ID
+  ansible.builtin.assert:
+    that:
+      - windows_domain_mssql_build_mssql_instance_registry.exists
+      - windows_domain_mssql_build_mssql_instance_registry.value is defined
+    fail_msg: "Unable to find SQL Server instance {{ windows_domain_mssql_build_mssql_instance_name }}"
+
+- name: Set MSSQL registry variables
+  ansible.builtin.set_fact:
+    windows_domain_mssql_build_mssql_instance_id: "{{ windows_domain_mssql_build_mssql_instance_registry.value }}"
+    windows_domain_mssql_build_mssql_tcp_registry_path: 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\{{ windows_domain_mssql_build_mssql_instance_registry.value }}\MSSQLServer\SuperSocketNetLib\Tcp'
+
+- name: Display MSSQL instance ID
+  ansible.builtin.debug:
+    var: windows_domain_mssql_build_mssql_instance_id
+
+- name: Validate installed SQL Server major version
+  ansible.windows.win_reg_stat:
+    path: 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\{{ windows_domain_mssql_build_mssql_instance_id }}\Setup'
+    name: Version
+  register: windows_domain_mssql_build_mssql_installed_version
+
+- name: Check installed version matches requested version
+  ansible.builtin.assert:
+    that:
+      - windows_domain_mssql_build_mssql_installed_version.exists
+      - (windows_domain_mssql_build_mssql_installed_version.value.split('.')[0] | int) == (windows_domain_mssql_build_mssql_config.major_version | int)
+    fail_msg: >-
+      Existing SQL Server instance does not match
+      requested version {{ windows_domain_mssql_build_mssql_version }}.
+
+- name: Enable TCP/IP and listen on all IP addresses
+  ansible.windows.win_regedit:
+    path: "{{ windows_domain_mssql_build_mssql_tcp_registry_path }}"
+    name: "{{ item.name }}"
+    data: "{{ item.data }}"
+    type: dword
+  loop:
+    - name: Enabled
+      data: 1
+    - name: ListenOnAllIPs
+      data: 1
+  notify: Restart MSSQL
+
+- name: Configure MSSQL static TCP port
+  ansible.windows.win_regedit:
+    path: '{{ windows_domain_mssql_build_mssql_tcp_registry_path }}\IPAll'
+    name: TcpPort
+    data: "{{ windows_domain_mssql_build_mssql_tcp_port | string }}"
+    type: string
+  notify: Restart MSSQL
+
+- name: Disable MSSQL dynamic TCP ports
+  ansible.windows.win_regedit:
+    path: '{{ windows_domain_mssql_build_mssql_tcp_registry_path }}\IPAll'
+    name: TcpDynamicPorts
+    data: ''
+    type: string
+  notify: Restart MSSQL
+
+- name: Firewall | Allow MSSQL TCP traffic
+  community.windows.win_firewall_rule:
+    name: "Access for MSSQL {{ windows_domain_mssql_build_mssql_instance_name }} (TCP-In)"
+    enabled: true
+    state: present
+    action: allow
+    direction: in
+    protocol: tcp
+    localport: "{{ windows_domain_mssql_build_mssql_tcp_port | string }}"
+    profiles: "{{ windows_domain_mssql_build_mssql_firewall_profiles }}"
+
+- name: Configure SQL Server Browser service
+  ansible.windows.win_service:
+    name: SQLBrowser
+    start_mode: auto
+    state: started
+  when: windows_domain_mssql_build_mssql_browser_enabled | bool
+
+- name: Firewall | Allow MSSQL Browser UDP traffic
+  community.windows.win_firewall_rule:
+    name: "Access for MSSQL Browser (UDP-In)"
+    enabled: "{{ windows_domain_mssql_build_mssql_browser_enabled | bool }}"
+    state: present
+    action: allow
+    direction: in
+    protocol: udp
+    localport: "{{ windows_domain_mssql_build_mssql_browser_port | string }}"
+    profiles: "{{ windows_domain_mssql_build_mssql_firewall_profiles }}"
+
+- name: Ensure MSSQL service is started
+  ansible.windows.win_service:
+    name: "{{ windows_domain_mssql_build_mssql_service_name }}"
+    start_mode: auto
+    state: started
+
+- name: Apply MSSQL network configuration
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for MSSQL TCP port
+  ansible.windows.win_wait_for:
+    host: '127.0.0.1'
+    port: "{{ windows_domain_mssql_build_mssql_tcp_port }}"
+    delay: 5
+    sleep: 2
+    timeout: 180
+    state: started

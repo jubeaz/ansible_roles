@@ -1,40 +1,62 @@
+- name: Validate SQL Server version
+  ansible.builtin.assert:
+    that:
+      - windows_domain_mssql_cfg_link_sql_version in windows_domain_mssql_cfg_link_versions
+    fail_msg: "Unsupported SQL Server version: {{ windows_domain_mssql_cfg_link_sql_version }}"
+
+- name: Set MSSQL configuration
+  ansible.builtin.set_fact:
+    windows_domain_mssql_cfg_link_config: "{{ windows_domain_mssql_cfg_link_versions[windows_domain_mssql_cfg_link_sql_version] }}"
+
 - name: Set connection method
   ansible.builtin.set_fact:
-    connection_type: "{{ connection_type_2022 if sql_version == 'MSSQL_2022' else connection_type_2019 }}"
+    windows_domain_mssql_cfg_link_connection_type: "{{ windows_domain_mssql_cfg_link_config.connection_type }}"
 
 - name: Create SQL Linked server and enable RPC (non GMSA)
   ansible.windows.win_shell: |
-    SqlCmd {{ connection_type }} "EXEC master.dbo.sp_addlinkedserver @server = N'{{ server }}', @srvproduct=N'', @provider=N'SQLOLEDB', @datasrc=N'{{ data_src }}'"
-    SqlCmd {{ connection_type }} "EXEC master.dbo.sp_serveroption @server=N'{{ server }}', @optname=N'rpc', @optvalue=N'true'"
-    SqlCmd {{ connection_type }} "EXEC master.dbo.sp_serveroption @server=N'{{ server }}', @optname=N'rpc out', @optvalue=N'true'"
+    SqlCmd.exe {{ windows_domain_mssql_cfg_link_connection_type }} -E -b -Q "IF NOT EXISTS (SELECT 1 FROM sys.servers WHERE name=N'{{ windows_domain_mssql_cfg_link_server }}') BEGIN EXEC master.dbo.sp_addlinkedserver @server=N'{{ windows_domain_mssql_cfg_link_server }}', @srvproduct=N'', @provider=N'SQLOLEDB', @datasrc=N'{{ windows_domain_mssql_cfg_link_data_src }}'; END;"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    SqlCmd.exe {{ windows_domain_mssql_cfg_link_connection_type }} -E -b -Q "EXEC master.dbo.sp_serveroption @server=N'{{ windows_domain_mssql_cfg_link_server }}', @optname=N'rpc', @optvalue=N'true'"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    SqlCmd.exe {{ windows_domain_mssql_cfg_link_connection_type }} -E -b -Q "EXEC master.dbo.sp_serveroption @server=N'{{ windows_domain_mssql_cfg_link_server }}', @optname=N'rpc out', @optvalue=N'true'"
+    exit $LASTEXITCODE
   become: true
   become_method: ansible.builtin.runas
-  become_user: "{{ sql_svc_account }}"
+  become_user: "{{ windows_domain_mssql_cfg_link_svc_account }}"
   vars:
-    ansible_become_pass: "{{ sql_svc_password }}"
-  when: not isgmsa
+    ansible_become_pass: "{{ windows_domain_mssql_cfg_link_svc_password }}"
+  when: not (windows_domain_mssql_cfg_link_isgmsa | bool)
 
 - name: Create SQL Linked server and enable RPC (GMSA)
   ansible.windows.win_shell: |
-    c:\setup\PSExec64.exe -accepteula -i -u {{ sql_svc_account }} -p ~ SqlCmd {{ connection_type }} "EXEC master.dbo.sp_addlinkedserver @server = N'{{ server }}', @srvproduct=N'', @provider=N'SQLOLEDB', @datasrc=N'{{ data_src }}'"
-    c:\setup\PSExec64.exe -accepteula -i -u {{ sql_svc_account }} -p ~ SqlCmd {{ connection_type }} "EXEC master.dbo.sp_serveroption @server=N'{{ server }}', @optname=N'rpc', @optvalue=N'true'"
-    c:\setup\PSExec64.exe -accepteula -i -u {{ sql_svc_account }} -p ~ SqlCmd {{ connection_type }} "EXEC master.dbo.sp_serveroption @server=N'{{ server }}', @optname=N'rpc out', @optvalue=N'true'"
-  when: isgmsa
+    C:\setup\PSExec64.exe -accepteula -i -u '{{ windows_domain_mssql_cfg_link_svc_account }}' -p '~' SqlCmd.exe {{ windows_domain_mssql_cfg_link_connection_type }} -E -b -Q "IF NOT EXISTS (SELECT 1 FROM sys.servers WHERE name=N'{{ windows_domain_mssql_cfg_link_server }}') BEGIN EXEC master.dbo.sp_addlinkedserver @server=N'{{ windows_domain_mssql_cfg_link_server }}', @srvproduct=N'', @provider=N'SQLOLEDB', @datasrc=N'{{ windows_domain_mssql_cfg_link_data_src }}'; END;"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    C:\setup\PSExec64.exe -accepteula -i -u '{{ windows_domain_mssql_cfg_link_svc_account }}' -p '~' SqlCmd.exe {{ windows_domain_mssql_cfg_link_connection_type }} -E -b -Q "EXEC master.dbo.sp_serveroption @server=N'{{ windows_domain_mssql_cfg_link_server }}', @optname=N'rpc', @optvalue=N'true'"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    C:\setup\PSExec64.exe -accepteula -i -u '{{ windows_domain_mssql_cfg_link_svc_account }}' -p '~' SqlCmd.exe {{ windows_domain_mssql_cfg_link_connection_type }} -E -b -Q "EXEC master.dbo.sp_serveroption @server=N'{{ windows_domain_mssql_cfg_link_server }}', @optname=N'rpc out', @optvalue=N'true'"
+    exit $LASTEXITCODE
+  when: windows_domain_mssql_cfg_link_isgmsa | bool
 
 - name: Create logins
   ansible.builtin.include_tasks: login.yml
 
 - name: Default login impersonation (non GMSA)
   ansible.windows.win_shell: |
-    SqlCmd {{ connection_type }} "EXEC master.dbo.sp_addlinkedsrvlogin @rmtsrvname = N'{{ server }}', @locallogin = NULL , @useself = N'True'"
+    SqlCmd.exe {{ windows_domain_mssql_cfg_link_connection_type }} -E -b -Q "EXEC master.dbo.sp_addlinkedsrvlogin @rmtsrvname=N'{{ windows_domain_mssql_cfg_link_server }}', @locallogin=NULL, @useself=N'True'"
+    exit $LASTEXITCODE
   become: true
   become_method: ansible.builtin.runas
-  become_user: "{{ sql_svc_account }}"
+  become_user: "{{ windows_domain_mssql_cfg_link_svc_account }}"
   vars:
-    ansible_become_pass: "{{ sql_svc_password }}"
-  when: not isgmsa
+    ansible_become_pass: "{{ windows_domain_mssql_cfg_link_svc_password }}"
+  when: not (windows_domain_mssql_cfg_link_isgmsa | bool)
 
 - name: Default login impersonation (GMSA)
   ansible.windows.win_shell: |
-    c:\setup\PSExec64.exe -accepteula -i -u {{ sql_svc_account }} -p ~ SqlCmd {{ connection_type }} "EXEC master.dbo.sp_addlinkedsrvlogin @rmtsrvname = N'{{ server }}', @locallogin = NULL , @useself = N'True'"
-  when: isgmsa
+    C:\setup\PSExec64.exe -accepteula -i -u '{{ windows_domain_mssql_cfg_link_svc_account }}' -p '~' SqlCmd.exe {{ windows_domain_mssql_cfg_link_connection_type }} -E -b -Q "EXEC master.dbo.sp_addlinkedsrvlogin @rmtsrvname=N'{{ windows_domain_mssql_cfg_link_server }}', @locallogin=NULL, @useself=N'True'"
+    exit $LASTEXITCODE
+  when: windows_domain_mssql_cfg_link_isgmsa | bool

@@ -1,0 +1,104 @@
+- name: Reboot before install
+  ansible.windows.win_reboot:
+    reboot_timeout: "{{ windows_domain_mssql_build_mssql_reboot_timeout }}"
+  when: windows_domain_mssql_build_mssql_reboot_before_install | bool
+
+- name: Create directory for MSSQL installer
+  ansible.windows.win_file:
+    path: "{{ windows_domain_mssql_build_mssql_setup_directory }}"
+    state: directory
+
+- name: Add service account to Log on as a service
+  ansible.windows.win_user_right:
+    name: SeServiceLogonRight
+    users:
+      - "{{ windows_domain_mssql_build_mssql_svc_account }}"
+    action: add
+  when: windows_domain_mssql_build_mssql_svc_account_method != 'local'
+
+- name: Create SQL Server configuration file
+  ansible.windows.win_template:
+    src: "sql_conf.ini.{{ windows_domain_mssql_build_mssql_version }}.j2"
+    dest: "{{ windows_domain_mssql_build_mssql_configuration_file }}"
+  no_log: true
+
+- name: Download MSSQL ISO
+  ansible.windows.win_get_url:
+    url: "{{ windows_domain_mssql_build_mssql_download_url }}"
+    dest: "{{ windows_domain_mssql_build_mssql_iso_path }}"
+    checksum_algorithm: sha256
+    checksum: "{{ windows_domain_mssql_build_mssql_config.checksum | default(omit, true) }}"
+    force: false
+
+- name: Check downloaded ISO
+  ansible.windows.win_stat:
+    path: "{{ windows_domain_mssql_build_mssql_iso_path }}"
+    get_checksum: false
+  register: windows_domain_mssql_build_mssql_iso_file
+
+- name: Validate downloaded ISO size
+  ansible.builtin.assert:
+    that:
+      - windows_domain_mssql_build_mssql_iso_file.stat.exists
+      - windows_domain_mssql_build_mssql_iso_file.stat.size > 1073741824
+    fail_msg: >-
+      Invalid SQL Server ISO: {{ windows_domain_mssql_build_mssql_iso_path }}.
+      The downloaded file is missing or too small.
+
+- name: Mount and install MSSQL
+  block:
+
+    - name: Mount MSSQL ISO
+      community.windows.win_disk_image:
+        image_path: "{{ windows_domain_mssql_build_mssql_iso_path }}"
+        state: present
+      register: windows_domain_mssql_build_mssql_disk_image
+
+    - name: Check SQL Server setup executable
+      ansible.windows.win_stat:
+        path: '{{ windows_domain_mssql_build_mssql_disk_image.mount_paths[0] }}setup.exe'
+      register: windows_domain_mssql_build_mssql_setup_file
+      failed_when: not windows_domain_mssql_build_mssql_setup_file.stat.exists
+
+    - name: Install the database
+      ansible.windows.win_command:
+        cmd: >-
+          "{{ windows_domain_mssql_build_mssql_disk_image.mount_paths[0] }}setup.exe"
+          /CONFIGURATIONFILE="{{ windows_domain_mssql_build_mssql_configuration_file }}"
+          /IACCEPTSQLSERVERLICENSETERMS
+          /QUIET
+          /INDICATEPROGRESS
+          /UpdateEnabled=False
+        chdir: "{{ windows_domain_mssql_build_mssql_disk_image.mount_paths[0] }}"
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: "{{ windows_domain_mssql_build_mssql_domain_name }}\\Administrator"
+      vars:
+        ansible_become_password: "{{ windows_domain_mssql_build_mssql_domain_password }}"
+      register: windows_domain_mssql_build_mssql_install
+      async: "{{ windows_domain_mssql_build_mssql_install_timeout }}"
+      poll: 15
+      failed_when: windows_domain_mssql_build_mssql_install.rc | default(-1) not in [0, 3010]
+
+  always:
+
+    - name: Unmount MSSQL ISO
+      community.windows.win_disk_image:
+        image_path: "{{ windows_domain_mssql_build_mssql_iso_path }}"
+        state: absent
+
+    - name: Remove SQL Server configuration file
+      ansible.windows.win_file:
+        path: "{{ windows_domain_mssql_build_mssql_configuration_file }}"
+        state: absent
+
+- name: Reboot after MSSQL installation if required
+  ansible.windows.win_reboot:
+    reboot_timeout: "{{ windows_domain_mssql_build_mssql_reboot_timeout }}"
+  when: windows_domain_mssql_build_mssql_install.rc | int == 3010
+
+- name: Verify MSSQL service was created
+  ansible.windows.win_service_info:
+    name: "{{ windows_domain_mssql_build_mssql_service_name }}"
+  register: windows_domain_mssql_build_mssql_install_check
+  failed_when: not windows_domain_mssql_build_mssql_install_check.exists

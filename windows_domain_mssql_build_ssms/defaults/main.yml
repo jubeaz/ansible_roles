@@ -1,0 +1,57 @@
+---
+windows_domain_mssql_build_ssms_version: "22"
+
+windows_domain_mssql_build_ssms_language: "en-US"
+
+windows_domain_mssql_build_ssms_setup_directory: 'C:\setup\mssql'
+
+windows_domain_mssql_build_ssms_install_timeout: 3600
+windows_domain_mssql_build_ssms_reboot_timeout: 600
+
+windows_domain_mssql_build_ssms_become_user: SYSTEM
+
+windows_domain_mssql_build_ssms_versions:
+  "18":
+    release: "18.12.1"
+    installer_type: standalone
+    download_url: 'https://go.microsoft.com/fwlink/?clcid=0x409&linkid=2199013'
+    installer_filename: 'SSMS-Setup-ENU.exe'
+    install_directory: 'C:\Program Files (x86)\Microsoft SQL Server Management Studio 18'
+    executable: 'Common7\IDE\Ssms.exe'
+    arguments: '/install /quiet /norestart'
+
+  "19":
+    release: "19.3"
+    installer_type: standalone
+    download_url: 'https://go.microsoft.com/fwlink/?clcid=0x409&linkid=2257624'
+    installer_filename: 'SSMS-Setup-ENU.exe'
+    install_directory: 'C:\Program Files (x86)\Microsoft SQL Server Management Studio 19'
+    executable: 'Common7\IDE\Ssms.exe'
+    arguments: '/install /quiet /norestart'
+
+  "20":
+    release: "20.2.1"
+    installer_type: standalone
+    download_url: 'https://go.microsoft.com/fwlink/?clcid=0x409&linkid=2313753'
+    installer_filename: 'SSMS-Setup-ENU.exe'
+    install_directory: 'C:\Program Files (x86)\Microsoft SQL Server Management Studio 20'
+    executable: 'Common7\IDE\Ssms.exe'
+    arguments: '/install /quiet /norestart'
+
+  "21":
+    release: "21.6.17"
+    installer_type: visualstudio
+    download_url: 'https://download.visualstudio.microsoft.com/download/pr/5967a899-96aa-47e2-a7c5-1b7192f292ee/cb58e449b5f554b28fa66a2a04d7c1bf55073f16242c8eb3b4d63fbfc10de5d0/vs_SSMS.exe'
+    installer_filename: 'vs_SSMS.exe'
+    install_directory: 'C:\Program Files\Microsoft SQL Server Management Studio 21\Release'
+    executable: 'Common7\IDE\Ssms.exe'
+    arguments: '--quiet --wait --norestart'
+
+  "22":
+    release: latest
+    installer_type: visualstudio
+    download_url: 'https://aka.ms/ssms/22/release/vs_SSMS.exe'
+    installer_filename: 'vs_SSMS.exe'
+    install_directory: 'C:\Program Files\Microsoft SQL Server Management Studio 22\Release'
+    executable: 'Common7\IDE\Ssms.exe'
+    arguments: '--quiet --wait --norestart'

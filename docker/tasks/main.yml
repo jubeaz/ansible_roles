@@ -8,6 +8,30 @@
 - name: Include OS-specific tasks
   ansible.builtin.include_tasks: "{{ ansible_facts.distribution }}.yml"
 
+- name: Check running kernel consistency
+  become: true
+  block:
+    - name: Get running kernel version
+      ansible.builtin.command: uname -r
+      register: docker_running_kernel
+      changed_when: false
+
+    - name: Check running kernel modules availability
+      ansible.builtin.stat:
+        path: "/usr/lib/modules/{{ docker_running_kernel.stdout }}/modules.dep"
+      register: docker_kernel_modules
+
+    - name: Reboot after kernel upgrade
+      ansible.builtin.reboot:
+        msg: "Reboot required following kernel upgrade"
+        reboot_timeout: 600
+        post_reboot_delay: 10
+      when: not docker_kernel_modules.stat.exists
+
+    - name: Refresh Ansible facts after reboot
+      ansible.builtin.setup:
+      when: not docker_kernel_modules.stat.exists
+
 - name: Create directory for docker service drop-in
   ansible.builtin.file:
     dest: /etc/systemd/system/docker.service.d
@@ -36,16 +60,22 @@
     owner: root
     group: root
     mode: '0644'
-  notify:
-    - Reload systemd
-    - Start and enable docker
-    - Start and enable containerd
+
 - name: Add users to docker group
   ansible.builtin.user:
     name: "{{ item }}"
     append: true
     groups: docker
   with_items: "{{ docker_user_list }}"
+
+- name: Trigger Docker and containerd handlers
+  ansible.builtin.debug:
+    msg: "Reload systemd and start Docker and containerd"
+  changed_when: true
+  notify:
+    - Reload systemd
+    - Start and enable docker
+    - Start and enable containerd
 
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers
