@@ -15,4 +15,4 @@
     name: '{{ windows_cfg_software_install_softwares }}'
     state: present
   ignore_errors: true
-  register: ignore_errors_register
+  register: windows_cfg_software_install_ignore_errors_register

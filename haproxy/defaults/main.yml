@@ -6,7 +6,7 @@ haproxy_certs:
   #    cert_path: ""
   #    key_name:
   #    key_path:
-  #    cn: 
+  #    cn:
   #    san:
   #      - ""
   #      - ""
@@ -30,8 +30,8 @@ haproxy_frontends:
     bind_addr: '*:xx'
     bind_port: '*:xx'
     bind_extra: '*:xx'
-    firewall_allow: 
-      - 127.0.0.1 
+    firewall_allow:
+      - 127.0.0.1
     mode: tcp
     option: {
       option_1: "value",

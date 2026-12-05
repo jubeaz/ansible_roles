@@ -76,9 +76,10 @@
       vars:
         ansible_become_password: "{{ windows_domain_mssql_build_mssql_domain_password }}"
       register: windows_domain_mssql_build_mssql_install
-      async: "{{ windows_domain_mssql_build_mssql_install_timeout }}"
-      poll: 15
       failed_when: windows_domain_mssql_build_mssql_install.rc | default(-1) not in [0, 3010]
+      until: windows_domain_mssql_build_mssql_install.rc | default(-1) in [0, 3010]
+      retries: 3
+      delay: 120
 
   always:
 

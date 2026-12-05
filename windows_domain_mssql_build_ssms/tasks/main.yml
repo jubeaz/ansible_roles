@@ -64,9 +64,10 @@
       become_method: ansible.builtin.runas
       become_user: "{{ windows_domain_mssql_build_ssms_become_user }}"
       register: windows_domain_mssql_build_ssms_install_legacy
-      async: "{{ windows_domain_mssql_build_ssms_install_timeout }}"
-      poll: 30
       failed_when: windows_domain_mssql_build_ssms_install_legacy.rc not in [0, 3010]
+      until: windows_domain_mssql_build_ssms_install_legacy.rc in [0, 3010]
+      retries: 3
+      delay: 120
       when: windows_domain_mssql_build_ssms_config.installer_type == 'standalone'
 
     - name: Install SSMS Visual Studio version
@@ -81,9 +82,10 @@
       become_method: ansible.builtin.runas
       become_user: "{{ windows_domain_mssql_build_ssms_become_user }}"
       register: windows_domain_mssql_build_ssms_install_vs
-      async: "{{ windows_domain_mssql_build_ssms_install_timeout }}"
-      poll: 30
       failed_when: windows_domain_mssql_build_ssms_install_vs.rc not in [0, 3010]
+      until: windows_domain_mssql_build_ssms_install_vs.rc in [0, 3010]
+      retries: 3
+      delay: 120
       when: windows_domain_mssql_build_ssms_config.installer_type == 'visualstudio'
 
     - name: Set installation return code
