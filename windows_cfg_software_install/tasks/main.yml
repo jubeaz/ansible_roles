@@ -12,7 +12,11 @@
 
 - name: Install multiple packages sequentially
   chocolatey.chocolatey.win_chocolatey:
-    name: '{{ windows_cfg_software_install_softwares }}'
+    name: "{{ windows_cfg_software_install_item }}"
     state: present
+  loop: "{{ windows_cfg_software_install_softwares }}"
+  loop_control:
+    loop_var: windows_cfg_software_install_item
+    label: "{{ windows_cfg_software_install_item }}"
   ignore_errors: true
   register: windows_cfg_software_install_ignore_errors_register

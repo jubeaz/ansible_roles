@@ -26,6 +26,7 @@ defaults
   log global
   option  dontlognull
   option tcplog
+  option logasap
   timeout connect {{ haproxy_connect_timeout }}
   timeout client {{ haproxy_client_timeout }}
   timeout server {{ haproxy_server_timeout }}

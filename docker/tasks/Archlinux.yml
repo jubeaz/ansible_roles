@@ -2,6 +2,6 @@
 - name: Install docker
   community.general.pacman:
     name:
-    - docker
-    - docker-compose
+      - docker
+      - docker-compose
     state: present

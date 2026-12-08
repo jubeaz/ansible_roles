@@ -1,5 +1,6 @@
 ---
-pacman_extra_args:
+blackarch_strap_checksum: nil
+blackarch_pacman_extra_args:
 blackarch_countries:
   - France
   - Germany

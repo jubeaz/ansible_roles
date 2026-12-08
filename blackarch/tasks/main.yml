@@ -1,6 +1,6 @@
 ---
 - name: Assert proper distribution
-  assert:
+  ansible.builtin.assert:
     that:
       - ansible_facts["distribution"] in ['Archlinux']
     quiet: true
@@ -22,7 +22,7 @@
     - name: Get strap
       ansible.builtin.get_url:
         url: "{{ _blackarch_strap_url }}"
-        checksum: "{{ _blackarch_strap_checksum }}"
+        checksum: "{{ blackarch_strap_checksum }}"
         dest: /tmp/strap.sh
         mode: '0700'
         owner: root
@@ -50,7 +50,7 @@
   become: true
   ansible.builtin.shell: |
     sed -i '/^# {{ item }}/,/^# [A-Z]/ { /^#Server/s/^#// }' /etc/pacman.d/blackarch-mirrorlist
-  with_items:  "{{ blackarch_countries }}"
+  loop: "{{ blackarch_countries }}"
 
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers
