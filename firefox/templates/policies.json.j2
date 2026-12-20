@@ -1,0 +1,5 @@
+{%- set ext = {"*": {"installation_mode": "blocked", "blocked_install_message": "Managed by policy"}} -%}
+{%- for e in firefox_extensions -%}
+{%- set _ = ext.update({e.id: {"installation_mode": "force_installed", "install_url": e.url}}) -%}
+{%- endfor -%}
+{{ {"policies": firefox_policies | combine({"ExtensionSettings": ext})} | to_nice_json(indent=2) }}

@@ -1,0 +1,33 @@
+---
+# https://mozilla.github.io/policy-templates/
+firefox_extensions: []
+firefox_default_search_engine: DuckDuckGo
+
+firefox_policies:
+  DisableTelemetry: true
+  DisableFirefoxStudies: true
+  DisablePocket: true
+  DisableFormHistory: true
+  DisableSafeMode: true
+  DisableAppUpdate: true
+  BlockAboutConfig: true
+  HttpsOnlyMode: force_enabled
+  SSLVersionMin: tls1.2
+  DNSOverHTTPS: { Enabled: false, Locked: true }
+  EnableTrackingProtection:
+    Value: true
+    Locked: true
+    Cryptomining: true
+    Fingerprinting: true
+    EmailTracking: true
+  Cookies: { Behavior: reject-foreign, Locked: true }
+  OverrideFirstRunPage: ""
+  OverridePostUpdatePage: ""
+  NoDefaultBookmarks: true
+  Permissions:
+    Camera:        { BlockNewRequests: true, Locked: true }
+    Microphone:    { BlockNewRequests: true, Locked: true }
+    Location:      { BlockNewRequests: true, Locked: true }
+    Notifications: { BlockNewRequests: true, Locked: true }
+  SearchEngines:
+    Default: "{{ firefox_default_search_engine }}"

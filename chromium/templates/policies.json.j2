@@ -1,0 +1,13 @@
+{%- set forcelist = [] -%}
+{%- for e in chromium_extensions -%}
+{%- set _ = forcelist.append(e.id ~ ';' ~ (e.update_url | default('https://clients2.google.com/service/update2/crx'))) -%}
+{%- endfor -%}
+{%- set engine = chromium_search_engines[chromium_default_search_engine] -%}
+{%- set extra = {
+  "ExtensionInstallBlocklist": ["*"],
+  "ExtensionInstallForcelist": forcelist,
+  "DefaultSearchProviderEnabled": true,
+  "DefaultSearchProviderName": engine.name,
+  "DefaultSearchProviderSearchURL": engine.url
+} -%}
+{{ chromium_policies | combine(extra) | to_nice_json(indent=2) }}
